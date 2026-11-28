@@ -55,10 +55,12 @@ class WheelRecordTests(unittest.TestCase):
                             ignore=shutil.ignore_patterns('__pycache__', '*.egg-info'))
             wheels = root / 'wheels'
             wheels.mkdir()
-            command = 'from setuptools.build_meta import build_wheel; import sys; build_wheel(sys.argv[1])'
-            built = subprocess.run([sys.executable, '-c', command, str(wheels)],
-                                   cwd=export, capture_output=True, text=True,
-                                   timeout=60, env=dict(os.environ, PIP_NO_INDEX='1'))
+            # Use the same isolated build backend as the package build. The
+            # runtime test environment need not contain the backend itself.
+            command = [os.environ.get('UV', 'uv'), 'build', '--wheel',
+                       '--python', sys.executable, '--out-dir', str(wheels)]
+            built = subprocess.run(command, cwd=export, capture_output=True,
+                                   text=True, timeout=120)
             self.assertEqual(built.returncode, 0, built.stderr)
             wheel, = wheels.glob('*.whl')
             installed = root / 'installed'
